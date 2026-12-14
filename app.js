@@ -129,7 +129,7 @@ function layout(route) {
   if (u?.role === 'admin') links.push(['#/admin', 'Administration']);
   $('#nav').innerHTML = links.map(([h, l]) => `<a href="${h}" class="${('#' + route) === h ? 'on' : ''}">${l}</a>`).join('');
   $('#who').innerHTML = u ? `<span>${esc(u.nom)} <span class="tag">${roleLabel(u)}</span></span><a class="btn sm alt" data-a="logout">Déconnexion</a>` : `<a class="btn sm" href="#/login">Connexion</a>`;
-  $('#foot').innerHTML = `© ${new Date().getFullYear()} AISHORINK – ${esc(db.asso.nom)}<br>Siège : ${esc(db.asso.siege)}${db.asso.bp ? " – " + esc(db.asso.bp) : ""}${db.asso.tel ? "<br>Tél : " + esc(db.asso.tel) : ""}`;
+  $('#foot').innerHTML = `<div class="wrap foot-grid"><div><b>AISHORINK</b><p>${esc(db.asso.nom)}</p>${db.asso.devise ? `<p><i>« ${esc(db.asso.devise)} »</i></p>` : ''}</div><div><b>Contact</b><p>${esc(db.asso.siege)}</p><p>${contactHtml()}</p></div><div><b>Liens</b><p><a href="#/clubs">Clubs</a></p><p><a href="#/activites">Activités</a></p><p><a href="#/histoire">Histoire</a></p><p><a href="#/login">Espace membres</a></p></div></div><div class="copy">© ${new Date().getFullYear()} AISHORINK – Tous droits réservés</div>`;
 }
 
 async function render() {
@@ -153,7 +153,10 @@ async function render() {
     default: html = '<p class="empty">Page introuvable.</p>';
   }
   $('#app').innerHTML = html;
+  $('#app').classList.toggle('home', !p1);
+  document.querySelector('main').classList.toggle('home', !p1);
   window.scrollTo(0, 0);
+  fx();
 }
 
 function bureauHtml(a) {
@@ -208,94 +211,42 @@ const denied =() => `<div class="card"><h2>Accès réservé</h2><p>Cet espace n'
 
 /* ---------- Pages publiques ---------- */
 function pgHome() {
-  const nextActs = db.activites.filter(a => a.date >= new Date().toISOString().slice(0, 10)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
-  return `<div class="hero"><img class="heroLogo" src="img/logo-aishork.png" alt="Logo de l'Association Ivoirienne de Shorinjiryu Kenkokan Karatedo"><h1>空手道 – AISHORINK</h1><p><b>${esc(db.asso.nom)}</b><br>Discipline, respect, persévérance : le Shorinjiryu Kenkokan Karatedo en Côte d'Ivoire.</p>
-  <a class="btn" href="#/clubs">Trouver un club</a> <a class="btn alt" href="#/activites">Voir les activités</a> <a class="btn alt" href="#/histoire">Histoire du style</a></div>
-  <div class="grid">
-   <div class="card"><div class="stat">${db.clubs.length}</div>Clubs affiliés</div>
-   <div class="card"><div class="stat">${db.users.filter(u => u.role === 'maitre').length}</div>Maîtres</div>
-   <div class="card"><div class="stat">${db.eleves.length}</div>Pratiquants</div>
-   <div class="card"><div class="stat">${db.activites.length}</div>Activités enregistrées</div>
-  </div>
-  <h2>Prochaines activités</h2>
-  ${nextActs.length ? `<div class="grid">${nextActs.map(actCard).join('')}</div>` : '<p class="empty">Aucune activité programmée.</p>'}
-  <h2>Siège et contacts</h2><div class="card"><b>${esc(db.asso.siege)}</b><br>${contactHtml()}</div>${db.asso.devise ? `<p class="sub" style="text-align:center;margin-top:20px"><i>« ${esc(db.asso.devise)} »</i></p>` : ''}`;
+  const today = new Date().toISOString().slice(0, 10);
+  const nextActs = db.activites.filter(a => a.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const n1 = nextActs[0];
+  const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Abobo PK 18 Abidjan');
+  const cnt = (n, l) => `<div class="stat-card rv"><div class="stat-n" data-count="${n}">0</div><div class="stat-l">${l}</div></div>`;
+  return `<section class="hero"><div class="hero-bg" id="heroBg"></div><div class="wrap hero-in">
+   <div class="hero-txt">
+    <span class="eyebrow rv">Côte d'Ivoire · 空手道</span>
+    <h1 class="rv" style="--d:.08s">AISHORINK<br><em>Shorinjiryu Kenkokan</em></h1>
+    <p class="rot-line rv" style="--d:.16s"><b>${esc(db.asso.nom)}</b><br>Un art martial pour <span id="rot">la discipline</span>.</p>
+    ${db.asso.devise ? `<p class="devise rv" style="--d:.22s">« ${esc(db.asso.devise)} »</p>` : ''}
+    <div class="cta rv" style="--d:.3s"><a class="btn" href="#/clubs">Trouver un club</a><a class="btn alt" href="#/activites">Voir les activités</a><a class="btn alt" href="#/histoire">Histoire du style</a></div>
+    ${n1 ? `<a class="next-chip rv" style="--d:.38s" href="#/activites"><span class="dot"></span>Prochain rendez-vous : <b>${esc(n1.titre)}</b> <i>${fmtD(n1.date)}</i></a>` : ''}
+   </div>
+   <img class="hero-logo rv" style="--d:.2s" src="img/logo-aishork.png" alt="Logo de l'Association Ivoirienne de Shorinjiryu Kenkokan Karatedo">
+  </div></section>
+  <div class="wrap">
+   <div class="stats">${cnt(db.clubs.length, 'Clubs affiliés')}${cnt(db.users.filter(u => u.role === 'maitre').length, 'Maîtres')}${cnt(db.eleves.length, 'Pratiquants')}${cnt(db.activites.length, 'Activités')}</div>
+   <h2 class="rv">Une école de vie</h2>
+   <div class="pillars">
+    <div class="card pillar rv"><div class="ico">🥋</div><h3>Discipline</h3><p>Rigueur, assiduité et respect du dojo : le cadre qui forme le caractère, des plus jeunes aux adultes.</p></div>
+    <div class="card pillar rv" style="--d:.1s"><div class="ico">🤝</div><h3>Respect</h3><p>Salut, entraide et humilité envers le maître comme envers les camarades de tous grades.</p></div>
+    <div class="card pillar rv" style="--d:.2s"><div class="ico">🏆</div><h3>Progression</h3><p>Du kyu au DAN : passages de grade, compétitions et démonstrations, un chemin clair et suivi.</p></div>
+   </div>
+   <h2 class="rv">Prochaines activités</h2>
+   ${nextActs.length ? `<div class="grid">${nextActs.slice(0, 3).map(actCard).join('')}</div>` : '<p class="empty">Aucune activité programmée.</p>'}
+   <h2 class="rv">Nos clubs</h2>
+   ${db.clubs.length ? `<div class="grid">${db.clubs.slice(0, 3).map(c => `<div class="card"><span class="tag mono">${c.matricule}</span><h3>${esc(c.nom)}</h3><div>📍 ${esc(c.ville)}</div><div>👤 ${esc(user(c.maitreId)?.nom || 'Maître à désigner')}</div><p><a class="btn sm" href="#/club/${c.id}">Fiche & prospectus</a></p></div>`).join('')}</div><p style="text-align:center"><a class="btn alt" href="#/clubs">Tous les clubs →</a></p>` : '<p class="empty">Aucun club enregistré.</p>'}
+   <div class="banner rv" style="margin-top:36px"><img src="img/masayuki-hisataka.jpg" alt="Maître Masayuki Hisataka"><div><h2>Un style, une lignée</h2><p>Fondé par Kori Hisataka, le Shorinjiryu Kenkokan Karatedo est pratiqué en Côte d'Ivoire sous la direction de ses maîtres et de son bureau.</p><a class="btn alt" href="#/histoire">Découvrir l'histoire</a> <a class="btn alt" href="#/association">Le bureau</a></div></div>
+   <h2 class="rv">Siège et contacts</h2>
+   <div class="contact-grid">
+    <div class="card rv"><h3><span class="ico">📍</span>Siège</h3>${esc(db.asso.siege)}<p><a class="btn sm" target="_blank" rel="noopener" href="${maps}">Voir sur la carte</a></p></div>
+    <div class="card rv" style="--d:.1s"><h3><span class="ico">☎</span>Nous joindre</h3>${contactHtml()}</div>
+   </div>
+  </div>`;
 }
-
-function pgAsso() {
-  const masters = db.users.filter(u => u.role === 'maitre').sort((a, b) => (b.grade ?? -1) - (a.grade ?? -1));
-  const a = isAdmin();
-  return `<h1>L'association</h1><p class="sub">${esc(db.asso.nom)}</p>
-  <div class="card"><dl><dt>Devise</dt><dd>${db.asso.devise ? '« ' + esc(db.asso.devise) + ' »' : '—'}</dd><dt>Siège social</dt><dd>${esc(db.asso.siege)}</dd><dt>Boîte postale</dt><dd>${esc(db.asso.bp) || '—'}</dd><dt>Téléphone</dt><dd>${esc(db.asso.tel) || '—'}</dd><dt>Email</dt><dd>${db.asso.email ? mailLinks(db.asso.email) : '—'}</dd><dt>Statut</dt><dd>${esc(db.asso.statut) || '—'}</dd><dt>Cotisation mensuelle des maîtres</dt><dd>${money(db.asso.cotMaitre)}</dd></dl>
-  ${a ? '<p><button class="btn sm" data-a="editAsso">Modifier</button></p>' : ''}</div>
-  <h2>Bureau officiel ${a ? '<button class="btn sm" data-a="addBureau">+ Ajouter</button>' : ''}</h2>
-  ${db.asso.bureauDate ? `<p class="sub">Composition du bureau de la Présidente – communiqué du ${esc(db.asso.bureauDate)}.</p>` : ''}
-  ${bureauHtml(a)}
-  <h2>Nos origines</h2>
-  <div class="origins"><figure><img src="img/kori-hisataka.jpg" alt="Kori Hisataka"><figcaption><b>Kori Hisataka</b><br>Fondateur du Shorinjiryu Kenkokan</figcaption></figure>
-  <figure><img src="img/masayuki-hisataka.jpg" alt="Masayuki Hisataka"><figcaption><b>Masayuki Hisataka</b><br>Chef de l'école (Shorinjiryu Kenkokan)</figcaption></figure></div>
-  <h2>Classement hiérarchique des maîtres</h2>
-  ${masters.length ? `<table><tr><th>#</th><th>Maître</th><th>Grade</th><th>Club</th></tr>${masters.map((m, i) => { const c = clubOf(m); return `<tr><td>${i + 1}</td><td>${esc(m.nom)}</td><td>${belt(m.grade)}</td><td>${c ? `<a href="#/club/${c.id}">${esc(c.nom)}</a>` : '—'}</td></tr>`; }).join('')}</table>` : '<p class="empty">Aucun maître enregistré.</p>'}
-  <h2>Échelle des grades</h2>
-  <div class="card ladder">${[...GRADES].reverse().map(g => `<div style="margin:4px 0">${belt(g.rang)}</div>`).join('')}</div>`;
-}
-
-/* ---------- Histoire du style ---------- */
-function pgHisto() {
-  const a = isAdmin(), chrono = [...(db.asso.chrono || [])].sort((x, y) => String(x.annee).localeCompare(String(y.annee)));
-  return `<h1>Histoire du Shorinjiryu Kenkokan Karatedo</h1><p class="sub">Un karaté d'Okinawa, transmis du Japon jusqu'en Côte d'Ivoire.</p>
-  <h2>Les racines okinawaïennes</h2>
-  <div class="card"><p>Le <b>Shōrinjiryū</b> (« école de la forêt des jeunes pins ») fait partie des grandes lignées du karaté d'Okinawa, nées dans les villes de Shuri, Naha et Tomari, où les maîtres échangeaient beaucoup leurs savoirs. La première démonstration publique de karaté à Okinawa date de 1906.</p>
-  <p>Le Kenkokan (« la maison où l'on cultive la santé et la force de corps et d'esprit ») en est une branche, fondée au Japon après la Seconde Guerre mondiale.</p></div>
-  <h2>Le fondateur : Kōri Hisataka (1907–1988)</h2>
-  <div class="card"><div class="origins" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><figure><img src="img/kori-hisataka.jpg" alt="Kōri Hisataka"><figcaption>Kaiso Kōri Masayoshi Hisataka<br>(Seiki Kudaka)</figcaption></figure>
-  <div style="grid-column:span 2;min-width:240px"><ul>
-   <li>Né à <b>Shuri (Okinawa) en 1907</b> dans la famille Kudaka, il apprend d'abord le style familial (Kudaka-ryū) auprès de son père, de son grand-père et de son oncle.</li>
-   <li>Il se forme ensuite au karaté et au kobudō auprès de grands maîtres d'Okinawa dont <b>Ankō Asato</b> et <b>Chōtoku Kyan</b> (selon les sources, aussi Chōtoku Kyamu et Sanda Kanagusuku).</li>
-   <li>En <b>1929</b>, il compte parmi les représentants du karaté d'Okinawa invités à un festival d'arts martiaux à Taïwan, puis voyage en Chine.</li>
-   <li>Au <b>Kōdōkan</b> de Tokyo, il atteint le <b>4ᵉ dan de judo</b> après un an d'étude. Il étudie aussi le kendo, le jujutsu, le bōjutsu et le Shorinji Kempo.</li>
-   <li>Après la guerre, il insiste sur le <b>développement spirituel</b> de l'individu par le karaté. Il fonde l'école Kenkokan vers <b>1945</b> (certaines sources indiquent 1947). Le siège (Hombu Dojo) s'établit ensuite à Tokyo, dans le quartier de Waseda (Shinjuku).</li>
-   <li>Il prend sa retraite en 1974 et meurt à Tokyo en 1988.</li></ul></div></div></div>
-  <h2>La succession : Masayuki Hisataka</h2>
-  <div class="card"><div class="origins" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><figure><img src="img/masayuki-hisataka.jpg" alt="Masayuki Hisataka"><figcaption>So Shihan Masayuki Kukan Hisataka</figcaption></figure>
-  <div style="grid-column:span 2;min-width:240px"><p>Fils aîné du fondateur, né le <b>18 novembre 1940</b>, le Dr <b>Masayuki Kukan Hisataka</b> dirige l'organisation depuis la retraite de son père. Il a répandu le style dans le monde et a créé de nouvelles formes (série Gorin no Bo, formes d'épée Gokyoku no Ken). Il est aussi à l'origine du <b>Koshiki Karatedo</b>, un système de compétition avec protections, ouvert à tous les styles de karaté.</p></div></div></div>
-  <h2>Ce qui caractérise le style</h2>
-  <div class="grid">
-   <div class="card"><h3>Technique</h3><p>Coups de pied de talon, engagement de tout le corps dans la technique, poing vertical (<i>tate ken</i>), travail à deux préétabli (<i>yakusoku kumite</i>) proche des budō classiques japonais, et protections permettant de tester les techniques à pleine puissance.</p></div>
-   <div class="card"><h3>Katas</h3><p>Naihanchin, Nijūshihō, Sanchin, Chinto, Kusanku, Sōchin, Koshiki Bassai, Happiken, Saisan et d'autres, ainsi que des katas d'armes (Shishiryū no Bō, Nijūshihō no Sai).</p></div>
-   <div class="card"><h3>Armes (Buki-hō)</h3><p>Bō (bâton long), sai et sabre sont au cœur de la pratique, avec des formes à deux : bō contre bō, bō contre sai.</p></div>
-   <div class="card"><h3>Esprit</h3><p>Un karaté de santé, de discipline et de construction du caractère : respect, persévérance et maîtrise de soi.</p></div>
-  </div>
-  <h2>Les grades dans le style</h2>
-  <div class="card"><p>Le style comprend <b>10 grades kyū</b> (ceintures de couleur) et <b>10 grades dan</b> (ceintures noires). Les ceintures rouge et blanche sont réservées aux hauts gradés (6ᵉ à 8ᵉ dan) et la ceinture rouge aux 9ᵉ et 10ᵉ dan. L'AISHORINK applique son propre système : blanche (1, 2), jaune (1, 2), orange (1, 2), verte (1, 2), marron (1, 2), puis noire du 1ᵉʳ au 10ᵉ DAN (voir <a href="#/association">l'association</a>).</p></div>
-  <h2>Un style présent dans le monde</h2>
-  <div class="card"><p>Le Hombu Dojo de Tokyo compte des branches affiliées dans de nombreux pays : Japon, Australie, États-Unis, Canada, Allemagne, Nouvelle-Zélande, Suisse, Venezuela, Espagne, Pays-Bas… L'AISHORINK porte cette tradition en Côte d'Ivoire.</p></div>
-  <h2>Le Shorinjiryu Kenkokan en Côte d'Ivoire</h2>
-  <div class="card"><p>${db.asso.histoireCI ? esc(db.asso.histoireCI).replace(/\n/g, '<br>') : '<span class="empty">L\'histoire de la pratique en Côte d\'Ivoire sera bientôt publiée ici.</span>'}</p>
-  ${a ? '<p class="noprint"><button class="btn sm" data-a="editHistoCI">Rédiger / modifier ce texte</button></p>' : ''}</div>
-  <h2>Chronologie ivoirienne ${a ? '<button class="btn sm noprint" data-a="addChrono">+ Événement</button>' : ''}</h2>
-  ${chrono.length ? `<table><tr><th>Année</th><th>Événement</th>${a ? '<th></th>' : ''}</tr>${chrono.map(c => `<tr><td><b>${esc(c.annee)}</b></td><td>${esc(c.texte)}</td>${a ? `<td><button class="btn sm dng" data-a="delChrono" data-id="${c.id}">×</button></td>` : ''}</tr>`).join('')}</table>` : '<p class="empty">Aucun événement enregistré.</p>'}
-  <h2>Pour en savoir plus</h2>
-  <div class="card"><ul>
-   <li><a href="https://shorinjiryu-hombu.com/" target="_blank" rel="noopener">Hombu Dojo – site officiel du Shorinjiryu Kenkokan</a></li>
-   <li><a href="https://shorinjiryu-hombu.com/short-history-original-style/" target="_blank" rel="noopener">Histoire du style (Hombu Dojo)</a></li>
-   <li><a href="https://en.wikipedia.org/wiki/Sh%C5%8Drinjiry%C5%AB_Kenk%C5%8Dkan_Karate" target="_blank" rel="noopener">Shōrinjiryū Kenkōkan Karate (Wikipédia, anglais)</a></li>
-   <li><a href="https://en.wikipedia.org/wiki/K%C5%8Dri_Hisataka" target="_blank" rel="noopener">Kōri Hisataka (Wikipédia, anglais)</a></li></ul>
-  <p class="sub">Les dates varient selon les sources (notamment l'année de fondation, 1945 ou 1947).</p></div>`;
-}
-
-const actTypes = [['examen', 'Examen de ceinture'], ['competition', 'Compétition'], ['demonstration', 'Démonstration'], ['stage', 'Stage'], ['autre', 'Autre']];
-function actCard(a) {
-  return `<div class="card"><span class="tag">${esc(actTypes.find(t => t[0] === a.type)?.[1] || a.type)}</span><h3>${esc(a.titre)}</h3>
-  <div>📅 ${fmtD(a.date)} &nbsp; 📍 ${esc(a.lieu)}</div><p>${esc(a.desc)}</p>
-  ${isAdmin() ? `<button class="btn sm dng" data-a="delAct" data-id="${a.id}">Supprimer</button>` : ''}</div>`;
-}
-function pgActs() {
-  const l = [...db.activites].sort((a, b) => b.date.localeCompare(a.date));
-  return `<div class="row"><div class="sp"><h1>Activités</h1><p class="sub">Examens de ceintures, compétitions, démonstrations…</p></div>${isAdmin() ? '<button class="btn" data-a="addAct">+ Nouvelle activité</button>' : ''}</div>
-  ${l.length ? `<div class="grid">${l.map(actCard).join('')}</div>` : '<p class="empty">Aucune activité.</p>'}`;
-}
-
 function pgClubs() {
   return `<div class="row"><div class="sp"><h1>Les clubs</h1><p class="sub">Chaque club possède un matricule et un espace dédié.</p></div></div>
   ${db.clubs.length ? `<div class="grid">${db.clubs.map(c => `<div class="card"><span class="tag mono">${c.matricule}</span><h3>${esc(c.nom)}</h3>
@@ -601,3 +552,47 @@ $('#nav').addEventListener('click', ev => { if (ev.target.closest('a')) { $('#na
 new MutationObserver(() => document.querySelectorAll('#app table').forEach(t => {
   if (!t.classList.contains('plain') && !t.parentElement.classList.contains('scroll')) { const w = document.createElement('div'); w.className = 'scroll'; t.replaceWith(w); w.appendChild(t); }
 })).observe($('#app'), { childList: true });
+
+
+/* ---------- Effets dynamiques ---------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let io;
+function fx() {
+  const app = $('#app');
+  app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
+  // apparition au défilement
+  io && io.disconnect();
+  const els = [...app.querySelectorAll('.rv,.grid>.card,table,.fiche,.tabs')];
+  els.forEach(e => { if (!e.classList.contains('rv')) { e.classList.add('rv'); } });
+  if (reduce || !('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); app.querySelectorAll('[data-count]').forEach(e => e.textContent = e.dataset.count); }
+  else {
+    io = new IntersectionObserver(es => es.forEach(en => {
+      if (!en.isIntersecting) return;
+      en.target.classList.add('in'); io.unobserve(en.target);
+      en.target.querySelectorAll?.('[data-count]').forEach(countUp);
+    }), { threshold: .12, rootMargin: '0px 0px -40px 0px' });
+    els.forEach((e, i) => { if (!e.style.getPropertyValue('--d') && e.parentElement?.classList.contains('grid')) e.style.setProperty('--d', (Math.min([...e.parentElement.children].indexOf(e), 6) * .07) + 's'); io.observe(e); });
+  }
+  // mots qui défilent dans le héros
+  clearInterval(fx.t);
+  const r = $('#rot');
+  if (r && !reduce) {
+    const w = ['la discipline', 'le respect', 'la persévérance', 'la confiance en soi', 'le dépassement de soi']; let i = 0;
+    fx.t = setInterval(() => { if (!document.body.contains(r)) return clearInterval(fx.t); r.classList.add('out'); setTimeout(() => { i = (i + 1) % w.length; r.textContent = w[i]; r.classList.remove('out'); }, 350); }, 2600);
+  }
+  onScroll();
+}
+function countUp(el) {
+  const to = +el.dataset.count, t0 = performance.now(), d = 1300;
+  const step = t => { const p = Math.min((t - t0) / d, 1); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function onScroll() {
+  const y = window.scrollY;
+  $('#hdr').classList.toggle('scrolled', y > 30);
+  $('#totop').classList.toggle('show', y > 500);
+  const bg = $('#heroBg');
+  if (bg && !reduce && y < 1000) bg.style.setProperty('--py', (y * .25) + 'px');
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+$('#totop').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
